@@ -1334,9 +1334,22 @@ export function editWebProjectText(
   // 2. Patch serveDir (dist/ or static HTML) so preview updates immediately even without rebuilding
   const serveHtml = path.join(project.serveDir, project.entryHtml);
   const serveFiles = collectFiles(project.serveDir, new Set([".js", ".mjs", ".html", ".htm"]), 3);
-  // Prefer JS bundles and HTML body equally via strict tiered matching (so <title> never shadows actual JS string literals!)
+  // Prioritize the exact JS bundle(s) referenced in dist/index.html so an orphaned old-hash JS file can NEVER shadow the active bundle!
+  const activeJsPaths = new Set<string>();
+  if (fs.existsSync(serveHtml)) {
+    const htmlStr = fs.readFileSync(serveHtml, "utf-8");
+    const scriptMatches = htmlStr.matchAll(/<script[^>]+src=["']([^"']+)["']/gi);
+    for (const m of scriptMatches) {
+      const rel = m[1].replace(/^\/+/, "").split(/[?#]/)[0];
+      const full = path.resolve(project.serveDir, rel);
+      if (fs.existsSync(full)) activeJsPaths.add(full);
+    }
+  }
+  const activeJsFiles = serveFiles.filter((f) => activeJsPaths.has(path.resolve(f)));
+  const otherJsFiles = serveFiles.filter((f) => /\.m?js$/i.test(f) && !activeJsPaths.has(path.resolve(f)));
   const orderedServeFiles = [
-    ...serveFiles.filter((f) => /\.m?js$/i.test(f)),
+    ...activeJsFiles,
+    ...otherJsFiles,
     ...(fs.existsSync(serveHtml) ? [serveHtml] : []),
     ...serveFiles.filter((f) => !/\.m?js$/i.test(f) && path.resolve(f) !== path.resolve(serveHtml)),
   ];
@@ -1378,21 +1391,64 @@ export function editWebProjectText(
   return { updatedFiles, historyCount: hist.length, updatedDist, updatedSrc };
 }
 
-export function undoWebProjectText(rootDir: string, id: string): { restoredFiles: string[]; historyCount: number } {
+export function undoWebProjectText(
+  rootDir: string,
+  id: string
+): { restoredFiles: string[]; historyCount: number; buildJob: WebBuildJob | null } {
+  const project = getWebProject(rootDir, id);
   const hist = getHistoryTransactions(rootDir, id);
   if (hist.length === 0) {
     throw new Error("没有可撤销的修改记录");
   }
   const last = hist.pop()!;
   const restoredFiles: string[] = [];
+  let restoredDist = false;
+  let restoredSrc = false;
+  let needsRebuildForOrphanDist = false;
+  const serveRoot = project ? path.resolve(project.serveDir) : "";
+
   for (const b of last.backups) {
+    const resolved = path.resolve(b.filePath);
+    const isDistFile = Boolean(serveRoot && resolved.startsWith(serveRoot));
+    // If a dist/assets/index-OLDHASH.js no longer exists because a later Vite build replaced it with a new hash,
+    // do NOT write an orphaned file; rebuild dist from the restored src/ instead!
+    if (isDistFile && !fs.existsSync(resolved)) {
+      needsRebuildForOrphanDist = true;
+      continue;
+    }
     if (fs.existsSync(path.dirname(b.filePath))) {
       fs.writeFileSync(b.filePath, b.content, "utf-8");
       restoredFiles.push(path.basename(b.filePath));
+      if (isDistFile) {
+        restoredDist = true;
+      } else {
+        restoredSrc = true;
+      }
     }
   }
   saveHistoryTransactions(rootDir, id, hist);
-  return { restoredFiles, historyCount: hist.length };
+
+  let buildJob: WebBuildJob | null = null;
+  if (project) {
+    const canRebuild = project.hasSrc && fs.existsSync(path.join(project.rootPath, "package.json"));
+    if (canRebuild && (needsRebuildForOrphanDist || (!restoredDist && restoredSrc))) {
+      // Undid a Gemini/source-only edit OR a text edit whose dist bundle hash changed -> auto-rebuild dist so preview matches src!
+      buildJob = startWebProjectRebuild(rootDir, id);
+    } else if (restoredDist) {
+      // Keep dist entryHtml mtime fresh so distStale doesn't falsely trigger
+      const serveHtml = path.join(project.serveDir, project.entryHtml);
+      if (fs.existsSync(serveHtml)) {
+        const now = new Date();
+        try {
+          fs.utimesSync(serveHtml, now, now);
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+
+  return { restoredFiles, historyCount: hist.length, buildJob };
 }
 
 function hasLinuxOnlyNativeModules(projectDir: string): boolean {
@@ -1737,10 +1793,19 @@ export function locateWebElementFile(
   const classTokens = (element.className || "")
     .split(/\s+/)
     .map((c) => c.trim())
-    .filter((c) => c.length >= 5 && !c.startsWith("text-") && !c.startsWith("flex"));
+    .filter((c) => c.length >= 3 && !c.startsWith("text-") && !c.startsWith("flex"));
+
+  const isPureDataFile = (rel: string, content: string): boolean => {
+    if (/\.(tsx|jsx|css|scss|html|htm)$/i.test(rel)) return false;
+    // Plain .ts/.js/.json copy/data files (content.ts, data.ts, copy.ts, i18n.ts, etc.) hold text, not UI/styles
+    if (/(?:^|\/)(?:content|copy|data|texts?|strings?|i18n|locale|constants?|config)\.(?:ts|js|json)$/i.test(rel)) {
+      return true;
+    }
+    return !/<[a-zA-Z]/.test(content);
+  };
 
   let bestRel: string | null = null;
-  let bestScore = 0;
+  let bestScore = -1;
 
   for (const rel of relFiles) {
     const full = path.join(project.rootPath, rel);
@@ -1751,21 +1816,40 @@ export function locateWebElementFile(
       continue;
     }
 
+    const isUiFile = /\.(tsx|jsx|html|htm)$/i.test(rel);
+    const isStyleFile = /\.(css|scss)$/i.test(rel);
+    const dataOnly = isPureDataFile(rel, content);
+
     let score = 0;
     for (const tok of imgTokens) {
-      if (content.includes(tok)) score += 30;
+      if (content.includes(tok)) score += isUiFile ? 35 : 15;
+    }
+    if (element.id && (content.includes(`id="${element.id}"`) || content.includes(`#${element.id}`))) {
+      score += 25;
+    }
+    for (const cls of classTokens.slice(0, 8)) {
+      if (content.includes(cls)) {
+        score += isUiFile || isStyleFile ? 14 : 2;
+      }
     }
     for (const txt of textTokens) {
-      if (content.includes(txt)) score += 20;
-      else if (content.toLowerCase().includes(txt.toLowerCase())) score += 12;
-    }
-    if (element.id && content.includes(`id="${element.id}"`)) score += 15;
-    for (const cls of classTokens.slice(0, 6)) {
-      if (content.includes(cls)) score += 2;
+      if (content.includes(txt)) {
+        // Text in a UI component is a strong signal; text in a pure copy/data file is NOT where Gemini should edit styles!
+        score += isUiFile ? 22 : dataOnly ? 3 : 8;
+      } else if (content.toLowerCase().includes(txt.toLowerCase())) {
+        score += isUiFile ? 12 : dataOnly ? 1 : 4;
+      }
     }
 
-    // Prefer component/section tsx files over index.html when tied
-    if (score > 0 && /\.(tsx|jsx)$/i.test(rel)) score += 1;
+    // Strongly prefer UI components (App.tsx / sections / components) over plain .ts data files or root index.html
+    if (isUiFile && /\.(tsx|jsx)$/i.test(rel)) {
+      score += 10;
+      if (/(?:^|\/)App\.(?:tsx|jsx)$/i.test(rel)) score += 4;
+    } else if (isStyleFile) {
+      score += 5;
+    } else if (dataOnly) {
+      score = Math.floor(score * 0.25);
+    }
 
     if (score > bestScore) {
       bestScore = score;
@@ -1773,7 +1857,7 @@ export function locateWebElementFile(
     }
   }
 
-  return { relPath: bestRel || relFiles[0] || null, candidates: relFiles };
+  return { relPath: bestRel || relFiles.find((r) => /\.(tsx|jsx)$/i.test(r)) || relFiles[0] || null, candidates: relFiles };
 }
 
 export function exportWebProjectZip(rootDir: string, id: string): { filename: string; buffer: Buffer } {

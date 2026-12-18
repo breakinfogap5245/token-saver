@@ -640,8 +640,13 @@ export const WebPreviewPage: React.FC<Props> = ({ project, settings, onBack, onO
       if (res.project) onProjectUpdatedRef.current(res.project);
       setPicked(null);
       setDraftText("");
-      setReloadNonce((n) => n + 1);
-      showToast("ok", `已撤销上次修改（恢复 ${res.restoredFiles.join("、")}）`);
+      if (res.buildJob) {
+        setBuildJob(res.buildJob);
+        showToast("ok", `已撤销修改（恢复 ${res.restoredFiles.join("、")}），正在自动重新构建预览...`);
+      } else {
+        setReloadNonce((n) => n + 1);
+        showToast("ok", `已撤销上次修改（恢复 ${res.restoredFiles.join("、")}）`);
+      }
     } catch (err: any) {
       showToast("err", err.message || "撤销失败");
     } finally {

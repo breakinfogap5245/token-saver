@@ -62,11 +62,9 @@ interface Props {
 }
 
 const FALLBACK_MODELS: GeminiModelInfo[] = [
-  { id: "gemini-4-neon", displayName: "Gemini 4 Neon（推荐 · 编程与视觉动效均衡高速）" },
-  { id: "gemini-4-carbon", displayName: "Gemini 4 Carbon（旗舰 · 深度推理与复杂重构）" },
-  { id: "gemini-4-hydrogen", displayName: "Gemini 4 Hydrogen（极速 · 日常微调省额度）" },
+  { id: "gemini-3.5-flash-lite", displayName: "Gemini 3.5 Flash Lite（推荐 · 极速稳定）" },
+  { id: "gemini-3.5-flash", displayName: "Gemini 3.5 Flash" },
   { id: "gemini-2.5-pro", displayName: "Gemini 2.5 Pro" },
-  { id: "gemini-2.5-flash", displayName: "Gemini 2.5 Flash" },
 ];
 
 export const SettingsModal: React.FC<Props> = ({ open, onClose, onSaved }) => {
@@ -885,7 +883,19 @@ export const SettingsModal: React.FC<Props> = ({ open, onClose, onSaved }) => {
                           </div>
                         )}
                         {downloadStatus.status === "error" && (
-                          <div className="text-[11px] text-red-300">下载失败：{downloadStatus.error}</div>
+                          <div className="flex items-center justify-between gap-2 text-[11px] text-red-300">
+                            <span>下载失败：{downloadStatus.error}</span>
+                            {updateInfo.downloadUrl && (
+                              <a
+                                href={updateInfo.downloadUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="shrink-0 underline text-amber-300 hover:text-amber-200"
+                              >
+                                用浏览器直接下载
+                              </a>
+                            )}
+                          </div>
                         )}
                       </div>
                     )}

@@ -42,7 +42,7 @@ export interface StudioSettings {
 export const DEFAULT_SETTINGS: StudioSettings = {
   geminiApiKey: "",
   geminiBaseUrl: "https://generativelanguage.googleapis.com",
-  geminiModel: "gemini-2.5-flash",
+  geminiModel: "gemini-3.5-flash-lite",
   ttsProvider: "edge",
   customTts: {
     url: "",

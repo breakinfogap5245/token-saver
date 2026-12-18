@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { app, BrowserWindow, desktopCapturer, session, shell } = require("electron");
+const { app, BrowserWindow, desktopCapturer, net, session, shell } = require("electron");
 
 let mainWindow = null;
 let studioServer = null;
@@ -34,6 +34,32 @@ async function startBackend() {
   }
   const serverModulePath = path.join(appRoot, "dist-electron", "server.mjs");
   process.env.TS_APP_VERSION = app.getVersion();
+  // Point esbuild to the unpacked native binary inside app.asar.unpacked so syntax checks work in packaged builds
+  if (isPackaged && !process.env.ESBUILD_BINARY_PATH) {
+    const unpackedRoot = appRoot.replace(/app\.asar$/, "app.asar.unpacked");
+    const platformPkg =
+      process.platform === "win32"
+        ? `win32-${process.arch}`
+        : process.platform === "darwin"
+        ? `darwin-${process.arch}`
+        : `linux-${process.arch}`;
+    const binName = process.platform === "win32" ? "esbuild.exe" : "bin/esbuild";
+    const esbuildBin = path.join(unpackedRoot, "node_modules", "@esbuild", platformPkg, binName);
+    if (fs.existsSync(esbuildBin)) {
+      process.env.ESBUILD_BINARY_PATH = esbuildBin;
+    }
+  }
+  // Route all external backend fetch() calls (Gemini API, GitHub updater, remote MCP, custom TTS)
+  // through Chromium's net.fetch so Windows/macOS system proxy (Clash/V2Ray/PAC) works out of the box!
+  const nativeFetch = globalThis.fetch;
+  globalThis.__tsNetFetch = net.fetch.bind(net);
+  globalThis.fetch = (input, init) => {
+    const urlStr = typeof input === "string" ? input : input instanceof URL ? input.toString() : input?.url || "";
+    if (/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(urlStr)) {
+      return nativeFetch(input, init);
+    }
+    return net.fetch(input, init);
+  };
 
   const mod = await import(pathToFileURL(serverModulePath).href);
   const started = await mod.startStandaloneStudioServer({

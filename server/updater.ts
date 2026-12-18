@@ -152,6 +152,11 @@ function pickBestAsset(
   return null;
 }
 
+function getHttpFetch(): typeof fetch {
+  const electronFetch = (globalThis as any).__tsNetFetch;
+  return typeof electronFetch === "function" ? electronFetch : fetch;
+}
+
 export async function checkForUpdate(repoOverride?: string): Promise<AppUpdateCheckResult> {
   const currentVersion = getAppVersion();
   const repo = normalizeGithubRepo(repoOverride) || getDefaultGithubRepo();
@@ -176,7 +181,8 @@ export async function checkForUpdate(repoOverride?: string): Promise<AppUpdateCh
   }
 
   const apiUrl = `https://api.github.com/repos/${repo}/releases/latest`;
-  const resp = await fetch(apiUrl, {
+  const httpFetch = getHttpFetch();
+  const resp = await httpFetch(apiUrl, {
     headers: {
       Accept: "application/vnd.github+json",
       "User-Agent": `Token-Saver/${currentVersion}`,
@@ -264,7 +270,8 @@ export function startUpdateDownload(downloadUrl: string, assetName?: string): Ap
 
   (async () => {
     try {
-      const resp = await fetch(downloadUrl, {
+      const httpFetch = getHttpFetch();
+      const resp = await httpFetch(downloadUrl, {
         redirect: "follow",
         headers: {
           "User-Agent": `Token-Saver/${getAppVersion()}`,

@@ -360,7 +360,7 @@ export const api = {
     ),
 
   undoWebText: (id: string) =>
-    req<{ restoredFiles: string[]; historyCount: number; project: WebProjectSummary }>(
+    req<{ restoredFiles: string[]; historyCount: number; buildJob?: WebBuildJob | null; project: WebProjectSummary }>(
       `/api/web/projects/${encodeURIComponent(id)}/undo`,
       { method: "POST" }
     ),

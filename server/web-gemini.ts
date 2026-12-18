@@ -53,7 +53,12 @@ async function validateCodeSyntax(filePath: string, code: string): Promise<strin
     await transform(code, { loader, jsx: "automatic", target: "es2022" });
     return null;
   } catch (err: any) {
-    return err?.message || String(err);
+    const msg = err?.message || String(err);
+    // Ignore esbuild service/spawn infrastructure errors in packaged Electron so valid Gemini code isn't falsely blocked
+    if (/service is no longer running|EPIPE|ENOENT|EPERM|spawn/i.test(msg)) {
+      return null;
+    }
+    return msg;
   }
 }
 

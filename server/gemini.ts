@@ -36,7 +36,11 @@ async function validateTsx(code: string): Promise<string | null> {
     await transform(code, { loader: "tsx", jsx: "automatic", target: "es2022" });
     return null;
   } catch (err: any) {
-    return err?.message || String(err);
+    const msg = err?.message || String(err);
+    if (/service is no longer running|EPIPE|ENOENT|EPERM|spawn/i.test(msg)) {
+      return null;
+    }
+    return msg;
   }
 }
 
