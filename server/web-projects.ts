@@ -1148,49 +1148,128 @@ function collectFiles(dir: string, exts: Set<string>, maxDepth = 6): string[] {
   return out;
 }
 
-function replaceTextInContent(
+type MatchTier = "exact-literal" | "ci-literal" | "body-substring";
+
+function replaceInHtmlBodyOnly(
+  content: string,
+  replacer: (bodySegment: string) => { updated: string; changed: boolean }
+): { updated: string; changed: boolean } {
+  const bodyStart = content.search(/<body\b[^>]*>/i);
+  if (bodyStart < 0) return replacer(content);
+  const head = content.slice(0, bodyStart);
+  const body = content.slice(bodyStart);
+  const res = replacer(body);
+  if (!res.changed) return { updated: content, changed: false };
+  return { updated: head + res.updated, changed: true };
+}
+
+function replaceTextByTier(
   content: string,
   candidates: string[],
   newText: string,
-  isJsBundle: boolean
+  fileKind: "code" | "html",
+  tier: MatchTier
 ): { updated: string; changed: boolean } {
   for (const cand of candidates) {
     if (!cand) continue;
 
-    // 1. Exact literal match (for JS bundles, prefer quoted match first so we don't corrupt identifiers)
-    if (isJsBundle) {
-      for (const q of ['"', "'", "`"]) {
-        const escapedOld = JSON.stringify(cand).slice(1, -1);
-        const escapedNew = JSON.stringify(newText).slice(1, -1);
-        const needle = `${q}${escapedOld}${q}`;
-        const idx = content.indexOf(needle);
-        if (idx >= 0) {
+    if (fileKind === "code") {
+      // Tier 1: Exact quoted string literal ("COOK", 'COOK', `COOK`) or exact JSX text node (>COOK<)
+      if (tier === "exact-literal") {
+        for (const q of ['"', "'", "`"]) {
+          const escapedOld = JSON.stringify(cand).slice(1, -1);
+          const escapedNew = JSON.stringify(newText).slice(1, -1);
+          const needle = `${q}${escapedOld}${q}`;
+          const idx = content.indexOf(needle);
+          if (idx >= 0) {
+            return {
+              updated: content.slice(0, idx) + `${q}${escapedNew}${q}` + content.slice(idx + needle.length),
+              changed: true,
+            };
+          }
+        }
+        const jsxRe = new RegExp(`(>\\s*)(${escapeRegExp(cand)})(\\s*<)`);
+        const jm = jsxRe.exec(content);
+        if (jm) {
           return {
-            updated: content.slice(0, idx) + `${q}${escapedNew}${q}` + content.slice(idx + needle.length),
+            updated: content.slice(0, jm.index) + jm[1] + newText + jm[3] + content.slice(jm.index + jm[0].length),
             changed: true,
           };
         }
       }
-    }
 
-    // 2. Direct exact match
-    const exactIdx = content.indexOf(cand);
-    if (exactIdx >= 0) {
-      return {
-        updated: content.slice(0, exactIdx) + newText + content.slice(exactIdx + cand.length),
-        changed: true,
-      };
-    }
+      // Tier 2: Case-insensitive quoted string literal or JSX text node (for CSS text-transform: uppercase)
+      if (tier === "ci-literal" && cand.length >= 2) {
+        const escapedNew = JSON.stringify(newText).slice(1, -1);
+        for (const q of ['"', "'", "`"]) {
+          const escapedOld = JSON.stringify(cand).slice(1, -1);
+          const re = new RegExp(`${escapeRegExp(q)}${escapeRegExp(escapedOld)}${escapeRegExp(q)}`, "i");
+          const m = re.exec(content);
+          if (m) {
+            return {
+              updated: content.slice(0, m.index) + `${q}${escapedNew}${q}` + content.slice(m.index + m[0].length),
+              changed: true,
+            };
+          }
+        }
+        const jsxRe = new RegExp(`(>\\s*)(${escapeRegExp(cand)})(\\s*<)`, "i");
+        const jm = jsxRe.exec(content);
+        if (jm) {
+          return {
+            updated: content.slice(0, jm.index) + jm[1] + newText + jm[3] + content.slice(jm.index + jm[0].length),
+            changed: true,
+          };
+        }
+      }
 
-    // 3. Case-insensitive match (for CSS uppercase rendered text like "SHOP NOW" -> "Shop Now")
-    if (cand.length >= 2) {
-      const re = new RegExp(escapeRegExp(cand), "i");
-      const m = re.exec(content);
-      if (m) {
-        return {
-          updated: content.slice(0, m.index) + newText + content.slice(m.index + m[0].length),
-          changed: true,
-        };
+      // Tier 3: Substring fallback ONLY for multi-word or CJK phrases inside quotes/JSX (never corrupt JS identifiers!)
+      if (tier === "body-substring" && (/\s/.test(cand) || /[\u4e00-\u9fff]/.test(cand))) {
+        const idx = content.indexOf(cand);
+        if (idx >= 0) {
+          return {
+            updated: content.slice(0, idx) + newText + content.slice(idx + cand.length),
+            changed: true,
+          };
+        }
+      }
+    } else {
+      // HTML files: ONLY search inside <body> so we never accidentally patch <title> or <link href="/cook/...">
+      if (tier === "exact-literal") {
+        const res = replaceInHtmlBodyOnly(content, (body) => {
+          const re = new RegExp(`(>\\s*)(${escapeRegExp(cand)})(\\s*<)`);
+          const m = re.exec(body);
+          if (!m) return { updated: body, changed: false };
+          return {
+            updated: body.slice(0, m.index) + m[1] + newText + m[3] + body.slice(m.index + m[0].length),
+            changed: true,
+          };
+        });
+        if (res.changed) return res;
+      }
+
+      if (tier === "ci-literal" && cand.length >= 2) {
+        const res = replaceInHtmlBodyOnly(content, (body) => {
+          const re = new RegExp(`(>\\s*)(${escapeRegExp(cand)})(\\s*<)`, "i");
+          const m = re.exec(body);
+          if (!m) return { updated: body, changed: false };
+          return {
+            updated: body.slice(0, m.index) + m[1] + newText + m[3] + body.slice(m.index + m[0].length),
+            changed: true,
+          };
+        });
+        if (res.changed) return res;
+      }
+
+      if (tier === "body-substring" && (/\s/.test(cand) || /[\u4e00-\u9fff]/.test(cand))) {
+        const res = replaceInHtmlBodyOnly(content, (body) => {
+          const idx = body.indexOf(cand);
+          if (idx < 0) return { updated: body, changed: false };
+          return {
+            updated: body.slice(0, idx) + newText + body.slice(idx + cand.length),
+            changed: true,
+          };
+        });
+        if (res.changed) return res;
       }
     }
   }
@@ -1222,44 +1301,47 @@ export function editWebProjectText(
   let updatedSrc = false;
   let updatedDist = false;
 
-  const tryPatchFile = (filePath: string, isJsBundle: boolean): boolean => {
-    if (!fs.existsSync(filePath)) return false;
-    const content = fs.readFileSync(filePath, "utf-8");
-    const res = replaceTextInContent(content, candidates, newText, isJsBundle);
-    if (!res.changed) return false;
-    backups.push({ filePath, content });
-    fs.writeFileSync(filePath, res.updated, "utf-8");
-    updatedFiles.push(path.relative(project.rootPath, filePath) || path.basename(filePath));
-    return true;
+  const tiers: MatchTier[] = ["exact-literal", "ci-literal", "body-substring"];
+
+  const patchFirstAcrossFiles = (files: string[]): boolean => {
+    for (const tier of tiers) {
+      for (const filePath of files) {
+        if (!fs.existsSync(filePath)) continue;
+        const content = fs.readFileSync(filePath, "utf-8");
+        const isHtml = /\.html?$/i.test(filePath);
+        const res = replaceTextByTier(content, candidates, newText, isHtml ? "html" : "code", tier);
+        if (res.changed) {
+          backups.push({ filePath, content });
+          fs.writeFileSync(filePath, res.updated, "utf-8");
+          updatedFiles.push(path.relative(project.rootPath, filePath) || path.basename(filePath));
+          return true;
+        }
+      }
+    }
+    return false;
   };
 
-  // 1. Patch source files if project has src/ or root index.html
+  // 1. Patch source files if project has src/ or root index.html (multi-pass: exact string/JSX match across ALL files first!)
   if (project.hasSrc) {
     const srcFiles = collectFiles(path.join(project.rootPath, "src"), new Set([".tsx", ".ts", ".jsx", ".js", ".json"]));
     const rootHtml = path.join(project.rootPath, "index.html");
     if (fs.existsSync(rootHtml)) srcFiles.push(rootHtml);
-    for (const f of srcFiles) {
-      if (tryPatchFile(f, false)) {
-        updatedSrc = true;
-        break;
-      }
+    if (patchFirstAcrossFiles(srcFiles)) {
+      updatedSrc = true;
     }
   }
 
   // 2. Patch serveDir (dist/ or static HTML) so preview updates immediately even without rebuilding
   const serveHtml = path.join(project.serveDir, project.entryHtml);
-  if (tryPatchFile(serveHtml, false)) {
+  const serveFiles = collectFiles(project.serveDir, new Set([".js", ".mjs", ".html", ".htm"]), 3);
+  // Prefer JS bundles and HTML body equally via strict tiered matching (so <title> never shadows actual JS string literals!)
+  const orderedServeFiles = [
+    ...serveFiles.filter((f) => /\.m?js$/i.test(f)),
+    ...(fs.existsSync(serveHtml) ? [serveHtml] : []),
+    ...serveFiles.filter((f) => !/\.m?js$/i.test(f) && path.resolve(f) !== path.resolve(serveHtml)),
+  ];
+  if (patchFirstAcrossFiles(orderedServeFiles)) {
     updatedDist = true;
-  } else {
-    const serveFiles = collectFiles(project.serveDir, new Set([".html", ".htm", ".js", ".mjs"]), 3);
-    for (const f of serveFiles) {
-      if (path.resolve(f) === path.resolve(serveHtml)) continue;
-      const isJs = /\.m?js$/i.test(f);
-      if (tryPatchFile(f, isJs)) {
-        updatedDist = true;
-        break;
-      }
-    }
   }
 
   if (updatedFiles.length === 0) {
