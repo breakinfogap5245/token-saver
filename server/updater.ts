@@ -2,6 +2,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const BUILTIN_GITHUB_REPO = "breakinfogap5245/token-saver";
 
 export interface AppUpdateCheckResult {
   configured: boolean;
@@ -45,11 +48,20 @@ let downloadState: AppUpdateDownloadStatus = {
   percent: 0,
 };
 
+function getModuleDir(): string {
+  try {
+    return path.dirname(fileURLToPath(import.meta.url));
+  } catch {
+    return process.cwd();
+  }
+}
+
 function readPackageJson(): { version?: string; repository?: string | { url?: string } } {
+  const modDir = getModuleDir();
   const candidates = [
     path.resolve(process.cwd(), "package.json"),
-    path.resolve(__dirname, "..", "package.json"),
-    path.resolve(__dirname, "..", "..", "package.json"),
+    path.resolve(modDir, "..", "package.json"),
+    path.resolve(modDir, "..", "..", "package.json"),
   ];
   for (const p of candidates) {
     try {
@@ -94,9 +106,9 @@ export function getDefaultGithubRepo(): string {
     return normalizeGithubRepo(pkg.repository);
   }
   if (pkg.repository && typeof pkg.repository.url === "string") {
-    return normalizeGithubRepo(pkg.repository.url);
+    return normalizeGithubRepo(pkg.repository.url) || BUILTIN_GITHUB_REPO;
   }
-  return "";
+  return BUILTIN_GITHUB_REPO;
 }
 
 function parseSemver(v: string): [number, number, number] {

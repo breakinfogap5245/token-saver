@@ -1,7 +1,7 @@
 {
   "name": "token-saver",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Token Saver — Local 0-Token AI Web & Video Studio with Gemini, CLI & MCP integration",
   "author": "breakinfogap",
   "homepage": "https://www.breakinfogap.com",
