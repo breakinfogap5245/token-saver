@@ -454,7 +454,8 @@ export const WebPreviewPage: React.FC<Props> = ({ project, settings, onBack, onO
           height: typeof data.height === "number" ? data.height : undefined,
         };
         setPicked(el);
-        setDraftText(el.rawText || el.renderedText || "");
+        // Always show the text currently displayed on screen (renderedText), while keeping orig rawText for source-file matching
+        setDraftText(el.renderedText || el.rawText || "");
         api
           .locateWebElement(project.id, el)
           .then((loc) => {
@@ -508,6 +509,7 @@ export const WebPreviewPage: React.FC<Props> = ({ project, settings, onBack, onO
         newText: draftText,
       });
       if (res.project) onProjectUpdatedRef.current(res.project);
+      postToIframe({ type: "ws:commit-text", text: draftText });
       setPicked({ ...picked, rawText: draftText, renderedText: draftText });
       setReloadNonce((n) => n + 1);
       showToast("ok", `已保存文字修改（0 Token）：${res.updatedFiles.join("、")}`);

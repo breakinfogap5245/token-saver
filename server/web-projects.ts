@@ -415,6 +415,10 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
         selectedEl.textContent = newVal;
       }
       positionOverlay(selectedEl, "text", true);
+    } else if (msg.type === "ws:commit-text" && selectedEl) {
+      if (selectedEl.dataset) {
+        selectedEl.dataset.wsOrigText = String(msg.text || "");
+      }
     } else if (msg.type === "ws:apply-image") {
       var newUrl = String(msg.newUrl || "");
       var oldSrc = String(msg.oldSrc || "");
