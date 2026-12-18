@@ -13,8 +13,8 @@
     "build": "vite build",
     "build:server": "node scripts/build-server.mjs",
     "electron:dev": "npm run build && npm run build:server && electron .",
-    "electron:build:win": "npm run build && npm run build:server && electron-builder --win",
-    "electron:build:mac": "npm run build && npm run build:server && electron-builder --mac"
+    "electron:build:win": "npm run build && npm run build:server && electron-builder --win --publish never",
+    "electron:build:mac": "npm run build && npm run build:server && electron-builder --mac --publish never"
   },
   "build": {
     "appId": "com.tokensaver.app",
