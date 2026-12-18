@@ -13,6 +13,9 @@
     <a href="https://github.com/breakinfogap5245/token-saver/releases/latest">
       <img src="https://img.shields.io/github/v/release/breakinfogap5245/token-saver?style=for-the-badge&color=F5A623&label=Download" alt="Download Latest Release" />
     </a>
+    <a href="https://paypal.me/YaningZhu5245" target="_blank">
+      <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white" alt="Buy Me a Coffee via PayPal" />
+    </a>
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge" alt="MIT License" />
     </a>
@@ -128,6 +131,22 @@ cd token-saver
 npm install
 npm run electron:dev
 ```
+
+---
+
+## ☕ 支持作者 / Buy Me a Coffee
+
+如果 **Token Saver** 帮你省下了不少 Token 和时间，欢迎请作者喝杯咖啡，支持项目持续迭代！  
+If **Token Saver** saves you tokens and time, consider buying me a coffee to support ongoing development!
+
+<p align="left">
+  <a href="https://paypal.me/YaningZhu5245" target="_blank">
+    <img src="https://img.shields.io/badge/PayPal-Buy%20Me%20a%20Coffee-0070BA?style=for-the-badge&logo=paypal&logoColor=white" alt="Donate with PayPal" />
+  </a>
+  <a href="https://www.breakinfogap.com" target="_blank">
+    <img src="https://img.shields.io/badge/More%20Works-breakinfogap.com-E86A4A?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Visit breakinfogap.com" />
+  </a>
+</p>
 
 ---
 
