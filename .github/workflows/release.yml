@@ -42,6 +42,18 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
+          body: |
+            ## Token Saver Desktop Installers
+
+            - **Windows**: Download `Token Saver Setup x.x.x.exe`
+            - **macOS**: Download `Token Saver-x.x.x.dmg`
+
+            > **💡 首次安装提示 / First-Time Install Notice**  
+            > 本项目为个人免费开源软件，未购买商业签名证书（源码 100% 公开）。首次安装如遇系统安全提示：
+            > - **Windows（SmartScreen）**：点 **「更多信息」→「仍要运行」** (*More info → Run anyway*)
+            > - **macOS（Gatekeeper）**：前往 **系统设置 → 隐私与安全性 → 仍要打开**，或终端执行 `xattr -cr "/Applications/Token Saver.app"`
+
+            🌐 Author Website: https://www.breakinfogap.com · ☕ Support: https://paypal.me/YaningZhu5245
           files: |
             release/*.exe
             release/*.dmg

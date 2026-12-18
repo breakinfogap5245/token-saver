@@ -67,6 +67,14 @@
 - **Windows**：`Token Saver Setup x.x.x.exe`
 - **macOS**：`Token Saver-x.x.x.dmg`
 
+> **💡 首次安装安全提示（重要）**  
+> 本项目为个人免费开源软件，暂未购买昂贵的商业代码签名证书（OV/Apple Developer 证书），所有源码完全公开透明。首次安装时系统可能会弹出常规拦截提示，按以下步骤放行即可：
+> - **Windows**：若弹出「Windows 已保护你的电脑（SmartScreen）」，点击左侧 **「更多信息」** → 点击 **「仍要运行」** 即可正常安装。
+> - **macOS**：若提示「无法验证开发者」或「已损坏」，请前往 **系统设置 → 隐私与安全性** 点击 **「仍要打开」**，或在终端执行：
+>   ```bash
+>   xattr -cr "/Applications/Token Saver.app"
+>   ```
+
 ### 开发者本地运行
 
 ```bash
@@ -122,6 +130,14 @@ Let AI (Claude Code / ChatGPT / Gemini) generate Remotion code-driven videos, th
 Grab the latest pre-built installer from [GitHub Releases](https://github.com/breakinfogap5245/token-saver/releases/latest):
 - **Windows**: `Token Saver Setup x.x.x.exe`
 - **macOS**: `Token Saver-x.x.x.dmg`
+
+> **💡 First-Time Install Notice**  
+> Token Saver is a free, open-source project without a paid commercial code-signing certificate (all source code is publicly auditable in this repo). Your OS may show an unsigned-app warning on first launch:
+> - **Windows (SmartScreen)**: Click **"More info"** → **"Run anyway"**.
+> - **macOS (Gatekeeper)**: Go to **System Settings → Privacy & Security → Open Anyway**, or run:
+>   ```bash
+>   xattr -cr "/Applications/Token Saver.app"
+>   ```
 
 ### Development
 
