@@ -47,7 +47,12 @@
 - **AI 网页规范提示词 & 一键导出 ZIP**：内置给 Claude Code / ChatGPT 用的省 Token 提示词模板；精修完成后一键导出可直接部署的静态 `.zip`。
 
 #### 🎬 AI 视频工作台（Remotion Video Studio）
-- 导入 AI 生成的 Remotion 代码视频项目，可视化预览、编辑台词与配音（Edge TTS / 自定义 TTS）、调整画布元素位置/显隐、添加音效与 BGM，并一键渲染导出 MP4。
+让 AI（Claude Code / ChatGPT / Gemini）帮你写好 Remotion 代码视频，拖进 **Token Saver** 就能像用剪映一样做可视化精修与成片导出，**不再为改一句台词、挪一个元素或调一下配音反复消耗 Token**：
+- **拖入即剪（支持文件夹 / `.zip`）**：直接选择本地 Remotion 项目文件夹或拖入压缩包，自动复制安全副本到工作台作品库，不破坏原始目录；支持内置 **AI 代码视频格式规范提示词**，一键发给 AI 生成即拖即用的标准项目。
+- **台词编辑 + 多语言配音（Edge TTS / 自定义 TTS）**：支持中/英多语言台词管理与时间轴分镜预览，内置免费微软 **Edge TTS** 一键合成配音与字幕精准对齐，也支持接入任意自定义 HTTP TTS 接口。
+- **0 Token 可视化画布精修**：在视频画布上直接点选、多选、精细选择任意元素，支持 **0 Token 拖拽位移、缩放、隐藏**，实时生效并支持撤销。
+- **Gemini 局部改分镜代码**：选中某个画面元素或分镜，直接用自然语言让 Gemini 精准修改对应场景的 React/SVG 代码，自动备份并支持一键撤销。
+- **音效（SFX）+ BGM + 语速调节 + 一键渲染 MP4**：内置多种程序化转场/强调音效预设，支持按分镜自动配音效、上传自定义音频/BGM、全局倍速调节，精修完成后一键本地渲染导出 1080p MP4 成片。
 
 #### 🎨 暖色浅色 / 深色双主题 & 软件内自动更新
 - 内置与小猪存钱罐图标呼应的 **暖奶油浅色主题** 与 **暖炭黑深色主题**，支持中/英双语界面。
@@ -98,7 +103,12 @@ When generating interactive websites or Remotion code-driven videos with **Claud
 - **Built-in AI Prompt Specs & 1-Click ZIP Export**: Copy-ready prompt templates that instruct AI agents to skip browser self-checks and save tokens; export a clean, deployable `.zip` in one click.
 
 #### 🎬 AI Video Studio (Remotion)
-- Import AI-generated Remotion projects to visually preview, edit scripts & voiceovers (Edge TTS / custom TTS), tweak element placement, layer SFX/BGM, and render MP4s locally.
+Let AI (Claude Code / ChatGPT / Gemini) generate Remotion code-driven videos, then drop them into **Token Saver** for visual fine-tuning and MP4 rendering — **zero wasted tokens for tweaking a subtitle, moving an element, or regenerating voiceovers**:
+- **Drop-and-Edit Workflow (Folder / `.zip`)**: Pick a local Remotion folder or drop a `.zip` to import safely into your library without touching source files. Includes a built-in **AI Video Project Spec Prompt** so AI outputs ready-to-import projects every time.
+- **Script Editing & Bilingual Voiceovers (Edge TTS / Custom TTS)**: Edit multilingual (`zh` / `en`) scripts on a visual timeline, synthesize voiceovers with built-in free **Edge TTS** (with automatic subtitle cue alignment), or connect any custom HTTP TTS API.
+- **0-Token Visual Canvas Overrides**: Click, multi-select, or fine-select elements directly on the video stage to **move, scale, or hide** them with 0 tokens — instant preview and non-destructive overrides.
+- **Targeted Gemini Scene Code Editing**: Select a scene or element and ask Gemini to restyle or refactor just that React/SVG scene component, with automatic backups and one-click undo.
+- **SFX Presets, BGM Layering, Speed Control & 1-Click MP4 Render**: Includes procedural transition SFX presets (with auto-SFX placement per scene), custom audio/BGM uploads, playback speed control, and one-click local 1080p MP4 export.
 
 #### 🎨 Warm Light / Dark Themes & In-App GitHub Auto-Update
 - Switch freely between the warm cream **Light Theme** and warm charcoal **Dark Theme**, plus Chinese / English UI.
