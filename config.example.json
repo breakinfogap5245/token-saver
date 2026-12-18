@@ -1,0 +1,15 @@
+{
+  "geminiApiKey": "",
+  "geminiBaseUrl": "https://generativelanguage.googleapis.com",
+  "geminiModel": "gemini-2.5-flash",
+  "ttsProvider": "edge",
+  "customTts": {
+    "url": "",
+    "method": "POST",
+    "headersJson": "{\n  \"Content-Type\": \"application/json\"\n}",
+    "bodyTemplate": "{\n  \"text\": \"{{text}}\",\n  \"voice\": \"{{voice}}\"\n}",
+    "responseType": "audio",
+    "jsonField": "audio"
+  },
+  "externalTools": []
+}

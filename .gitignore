@@ -1,0 +1,19 @@
+# Dependencies & builds
+node_modules/
+dist/
+dist-electron/
+release/
+
+# Local secrets & user workspace data (NEVER commit to GitHub!)
+config.local.json
+web-projects.json
+web-projects/
+projects/
+.tmp-tools/
+assets/
+server/__pycache__/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log

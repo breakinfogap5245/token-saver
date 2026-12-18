@@ -1,0 +1,192 @@
+@import "tailwindcss";
+@source not "../projects";
+@source not "../config.local.json";
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  :root {
+    --ts-bg: #131110;
+    --ts-surface: #1b1816;
+    --ts-card: #211d1a;
+    --ts-stage: #26211e;
+    --ts-text: #f6f1ea;
+    --ts-muted: #a6998d;
+    --ts-border: rgba(255, 240, 224, 0.11);
+    --ts-accent: #f27c5c;
+    --ts-gold: #f8c42e;
+  }
+
+  html[data-theme="light"] {
+    --ts-bg: #faf6ee;
+    --ts-surface: #ffffff;
+    --ts-card: #ffffff;
+    --ts-stage: #efe7da;
+    --ts-text: #261e19;
+    --ts-muted: #72655a;
+    --ts-border: #e6dcd0;
+    --ts-accent: #e86a4a;
+    --ts-gold: #e5a020;
+  }
+
+  body {
+    margin: 0;
+    font-family: "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    background-color: var(--ts-bg);
+    color: var(--ts-text);
+    overflow-x: hidden;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(140, 122, 108, 0.35);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(140, 122, 108, 0.55);
+  }
+}
+
+/* ==================== Warm Dark Theme Harmonization ==================== */
+html[data-theme="dark"] .bg-\[\#0e1015\] {
+  background-color: #131110 !important;
+}
+html[data-theme="dark"] .bg-\[\#12151d\],
+html[data-theme="dark"] .bg-\[\#12151d\]\/90 {
+  background-color: rgba(27, 24, 22, 0.94) !important;
+}
+html[data-theme="dark"] .bg-\[\#141720\],
+html[data-theme="dark"] .bg-\[\#151822\],
+html[data-theme="dark"] .bg-\[\#151923\],
+html[data-theme="dark"] .bg-\[\#161922\],
+html[data-theme="dark"] .bg-\[\#161a24\] {
+  background-color: #1f1b18 !important;
+}
+html[data-theme="dark"] .bg-\[\#1b202c\] {
+  background-color: #24201d !important;
+}
+
+/* ==================== Warm Cream Light Theme (Matches Piggy Bank Icon) ==================== */
+html[data-theme="light"] .bg-\[\#0e1015\] {
+  background-color: #faf6ee !important;
+  color: #261e19 !important;
+}
+html[data-theme="light"] .bg-\[\#12151d\],
+html[data-theme="light"] .bg-\[\#12151d\]\/90 {
+  background-color: rgba(255, 253, 249, 0.94) !important;
+  color: #261e19 !important;
+}
+html[data-theme="light"] .bg-\[\#141720\],
+html[data-theme="light"] .bg-\[\#151822\],
+html[data-theme="light"] .bg-\[\#151923\],
+html[data-theme="light"] .bg-\[\#161922\],
+html[data-theme="light"] .bg-\[\#161a24\],
+html[data-theme="light"] .bg-\[\#11141c\],
+html[data-theme="light"] .bg-\[\#181c27\],
+html[data-theme="light"] .bg-\[\#0d1017\] {
+  background-color: #ffffff !important;
+  color: #261e19 !important;
+}
+html[data-theme="light"] .bg-\[\#1b202c\] {
+  background-color: #efe7da !important;
+}
+html[data-theme="light"] .from-\[\#161a24\] {
+  --tw-gradient-from: #ffffff !important;
+  --tw-gradient-to: #fdf8f0 !important;
+}
+
+/* Text colors in Light Theme */
+html[data-theme="light"] .text-white {
+  color: #261e19 !important;
+}
+html[data-theme="light"] .text-slate-100,
+html[data-theme="light"] .text-slate-200 {
+  color: #362c25 !important;
+}
+html[data-theme="light"] .text-slate-300 {
+  color: #574b42 !important;
+}
+html[data-theme="light"] .text-slate-400,
+html[data-theme="light"] .text-slate-500 {
+  color: #7c6f64 !important;
+}
+html[data-theme="light"] .text-cyan-200,
+html[data-theme="light"] .text-cyan-300 {
+  color: #b84a2d !important;
+}
+html[data-theme="light"] .text-amber-200,
+html[data-theme="light"] .text-amber-300 {
+  color: #b45309 !important;
+}
+html[data-theme="light"] .text-emerald-200,
+html[data-theme="light"] .text-emerald-300 {
+  color: #047857 !important;
+}
+html[data-theme="light"] .text-violet-200,
+html[data-theme="light"] .text-violet-300 {
+  color: #6d28d9 !important;
+}
+html[data-theme="light"] .text-rose-200,
+html[data-theme="light"] .text-rose-300 {
+  color: #be123c !important;
+}
+html[data-theme="light"] .text-fuchsia-200 {
+  color: #a21caf !important;
+}
+
+/* Keep white text on solid colorful buttons */
+html[data-theme="light"] .bg-red-500,
+html[data-theme="light"] .bg-rose-500,
+html[data-theme="light"] .bg-violet-500,
+html[data-theme="light"] .bg-emerald-500,
+html[data-theme="light"] .bg-cyan-500,
+html[data-theme="light"] .from-violet-500,
+html[data-theme="light"] .bg-\[\#e86a4a\] {
+  color: #ffffff !important;
+}
+
+/* Borders & translucent surfaces in Light Theme */
+html[data-theme="light"] .border-white\/10,
+html[data-theme="light"] .border-white\/15,
+html[data-theme="light"] .border-white\/5 {
+  border-color: #e6dcd0 !important;
+}
+html[data-theme="light"] .bg-white\/5,
+html[data-theme="light"] .bg-white\/\[0\.02\] {
+  background-color: #f6efe4 !important;
+}
+html[data-theme="light"] .hover\:bg-white\/10:hover {
+  background-color: #ede3d5 !important;
+}
+html[data-theme="light"] .bg-black\/40,
+html[data-theme="light"] .bg-black\/50,
+html[data-theme="light"] .bg-black\/30,
+html[data-theme="light"] .bg-black\/25 {
+  background-color: #f7f1e7 !important;
+}
+html[data-theme="light"] .bg-cyan-500\/15,
+html[data-theme="light"] .bg-cyan-500\/20,
+html[data-theme="light"] .bg-cyan-500\/25 {
+  background-color: rgba(232, 106, 74, 0.14) !important;
+}
+html[data-theme="light"] .border-cyan-400\/30,
+html[data-theme="light"] .border-cyan-400\/40,
+html[data-theme="light"] .border-cyan-400\/50 {
+  border-color: rgba(232, 106, 74, 0.4) !important;
+}
+html[data-theme="light"] .bg-amber-500\/20,
+html[data-theme="light"] .bg-amber-500\/15 {
+  background-color: rgba(245, 166, 35, 0.16) !important;
+}
+html[data-theme="light"] .shadow-2xl {
+  box-shadow: 0 18px 40px -14px rgba(58, 42, 28, 0.14) !important;
+}
