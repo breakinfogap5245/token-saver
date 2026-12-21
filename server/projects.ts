@@ -447,13 +447,99 @@ export function setProjectPlaybackSpeed(rootDir: string, id: string, speed: numb
   return clamped;
 }
 
+function copyFileIfChanged(srcFile: string, dstFile: string): void {
+  if (!fs.existsSync(srcFile)) return;
+  try {
+    const sStat = fs.statSync(srcFile);
+    if (!sStat.isFile()) return;
+    if (fs.existsSync(dstFile)) {
+      const dStat = fs.statSync(dstFile);
+      if (dStat.size === sStat.size && Math.abs(dStat.mtimeMs - sStat.mtimeMs) < 50) {
+        return;
+      }
+    }
+    fs.mkdirSync(path.dirname(dstFile), { recursive: true });
+    fs.copyFileSync(srcFile, dstFile);
+    try {
+      fs.utimesSync(dstFile, sStat.atime, sStat.mtime);
+    } catch {
+      // ignore mtime errors
+    }
+  } catch {
+    // ignore single-file sync errors
+  }
+}
+
+function syncDirFilesIfChanged(srcDir: string, dstDir: string, allowedExts?: Set<string>, skipNames?: Set<string>): void {
+  if (!fs.existsSync(srcDir)) return;
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(srcDir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const ent of entries) {
+    if (skipNames?.has(ent.name)) continue;
+    const s = path.join(srcDir, ent.name);
+    const d = path.join(dstDir, ent.name);
+    if (ent.isDirectory()) {
+      syncDirFilesIfChanged(s, d, allowedExts, skipNames);
+    } else if (ent.isFile()) {
+      if (allowedExts && !allowedExts.has(path.extname(ent.name).toLowerCase())) continue;
+      copyFileIfChanged(s, d);
+    }
+  }
+}
+
+export function syncProjectBackToSource(projectDir: string, sourcePath: string, episode: string): void {
+  if (!sourcePath || !fs.existsSync(sourcePath)) return;
+  if (path.resolve(projectDir) === path.resolve(sourcePath)) return;
+  try {
+    // 1. Sync episodes/<episode>/ (script.*.json, publish.md, etc.)
+    syncDirFilesIfChanged(
+      path.join(projectDir, "episodes", episode),
+      path.join(sourcePath, "episodes", episode),
+      new Set([".json", ".md", ".txt"])
+    );
+    // 2. Sync public/<episode>/<lang>/ (manifest.json + TTS mp3s, skipping heavy raw media/ folder)
+    const epPublic = path.join(projectDir, "public", episode);
+    if (fs.existsSync(epPublic)) {
+      for (const ent of fs.readdirSync(epPublic, { withFileTypes: true })) {
+        if (!ent.isDirectory() || ent.name === "media") continue;
+        syncDirFilesIfChanged(
+          path.join(epPublic, ent.name),
+          path.join(sourcePath, "public", episode, ent.name),
+          new Set([".json", ".mp3", ".wav", ".vtt", ".srt"])
+        );
+      }
+    }
+    // 3. Sync src/ code edits (scenes, labels, Episode.tsx, theme.ts, etc.)
+    syncDirFilesIfChanged(
+      path.join(projectDir, "src"),
+      path.join(sourcePath, "src"),
+      new Set([".ts", ".tsx", ".js", ".jsx", ".css", ".json"]),
+      new Set(["node_modules", ".git", ".history"])
+    );
+    // 4. Sync optional studio override files
+    for (const extra of ["element-overrides.json", "audio-layers.json"]) {
+      copyFileIfChanged(path.join(projectDir, extra), path.join(sourcePath, extra));
+    }
+  } catch {
+    // non-fatal background sync
+  }
+}
+
 export function touchProjectUpdated(rootDir: string, id: string): void {
-  const metaPath = path.join(getProjectsDir(rootDir), id, "studio-meta.json");
+  const projectDir = path.join(getProjectsDir(rootDir), id);
+  const metaPath = path.join(projectDir, "studio-meta.json");
   if (!fs.existsSync(metaPath)) return;
   try {
     const meta: StudioMeta = JSON.parse(fs.readFileSync(metaPath, "utf-8"));
     meta.updatedAt = new Date().toISOString();
     fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2), "utf-8");
+    if (meta.sourcePath) {
+      syncProjectBackToSource(projectDir, meta.sourcePath, meta.episode || detectEpisodeName(projectDir));
+    }
   } catch {
     // ignore
   }

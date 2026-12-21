@@ -36,6 +36,7 @@ export interface StudioSettings {
   externalTools: ExternalAiTool[];
   uiLang: "zh" | "en";
   recordingOutputDir: string;
+  videoExportOutputDir: string;
   githubRepo: string;
 }
 
@@ -55,6 +56,7 @@ export const DEFAULT_SETTINGS: StudioSettings = {
   externalTools: [],
   uiLang: "zh",
   recordingOutputDir: "",
+  videoExportOutputDir: "",
   githubRepo: "",
 };
 

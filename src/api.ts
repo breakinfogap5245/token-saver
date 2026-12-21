@@ -154,13 +154,27 @@ export const api = {
       }
     ),
 
-  updateManifestCue: (projectId: string, lang: string, lineIndex: number, cueIndex: number, text: string) =>
+  updateManifestCue: (
+    projectId: string,
+    lang: string,
+    lineIndex: number,
+    cueIndex: number,
+    text?: string,
+    timing?: { start?: number; end?: number }
+  ) =>
     req<{ manifest: Manifest; script: ScriptData | null }>(
       `/api/projects/${encodeURIComponent(projectId)}/manifest-cue`,
       {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lang, lineIndex, cueIndex, text }),
+        body: JSON.stringify({
+          lang,
+          lineIndex,
+          cueIndex,
+          ...(text !== undefined ? { text } : {}),
+          ...(timing?.start !== undefined ? { start: timing.start } : {}),
+          ...(timing?.end !== undefined ? { end: timing.end } : {}),
+        }),
       }
     ),
 
@@ -283,11 +297,11 @@ export const api = {
       body: JSON.stringify({ speed }),
     }),
 
-  startRender: (projectId: string, lang: string, speed = 1) =>
+  startRender: (projectId: string, lang: string, speed = 1, outDir?: string) =>
     req<RenderJob>(`/api/projects/${encodeURIComponent(projectId)}/render`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lang, speed }),
+      body: JSON.stringify({ lang, speed, ...(outDir ? { outDir } : {}) }),
     }),
 
   getRenderStatus: (jobId: string) => req<RenderJob>(`/api/render/${encodeURIComponent(jobId)}`),

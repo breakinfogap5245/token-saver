@@ -255,6 +255,21 @@ export const RightPanel: React.FC<Props> = ({
     }
   };
 
+  const handleAdjustCueTiming = async (patch: { start?: number; end?: number }) => {
+    if (!activeCue) return;
+    setSavingCue(true);
+    setLocalError("");
+    try {
+      const res = await api.updateManifestCue(projectId, lang, selectedLineIndex, selectedCueIndex, undefined, patch);
+      onUpdateManifestAndScript(res.manifest, res.script);
+      flashToast("字幕出现时间已即时调整！");
+    } catch (e: any) {
+      setLocalError(e.message);
+    } finally {
+      setSavingCue(false);
+    }
+  };
+
   const handleCueAction = async (
     action: "split" | "split-all" | "merge-next" | "delete-cue" | "delete-line"
   ) => {
@@ -625,6 +640,96 @@ export const RightPanel: React.FC<Props> = ({
                     {busyMessage ? "配音中..." : "改字并重配语音"}
                   </button>
                 </div>
+
+                {/* Subtitle timing adjustment (0 Token, instant) */}
+                {activeCue && (
+                  <div className="rounded-xl border border-white/10 bg-[#12151f] px-3 py-2.5 space-y-2">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-slate-300 font-medium">出现时间微调（秒生效）</span>
+                      <span className="font-mono text-amber-300">
+                        {activeCue.start.toFixed(2)}s ~ {activeCue.end.toFixed(2)}s
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleAdjustCueTiming({ start: activeCue.start - 0.3 })}
+                        disabled={savingCue || !!busyMessage}
+                        title="让这句字幕提前 0.3 秒出现（自动无缝衔接上一句）"
+                        className="rounded-lg border border-amber-400/30 bg-amber-500/10 py-1 text-[11px] font-medium text-amber-200 hover:bg-amber-500/20 disabled:opacity-40 cursor-pointer"
+                      >
+                        提前 0.3s
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAdjustCueTiming({ start: activeCue.start - 0.1 })}
+                        disabled={savingCue || !!busyMessage}
+                        title="让这句字幕提前 0.1 秒出现"
+                        className="rounded-lg border border-amber-400/30 bg-amber-500/10 py-1 text-[11px] font-medium text-amber-200 hover:bg-amber-500/20 disabled:opacity-40 cursor-pointer"
+                      >
+                        提前 0.1s
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAdjustCueTiming({ start: activeCue.start + 0.1 })}
+                        disabled={savingCue || !!busyMessage}
+                        title="让这句字幕延后 0.1 秒出现"
+                        className="rounded-lg border border-white/10 bg-white/5 py-1 text-[11px] font-medium text-slate-200 hover:bg-white/10 disabled:opacity-40 cursor-pointer"
+                      >
+                        延后 0.1s
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAdjustCueTiming({ start: activeCue.start + 0.3 })}
+                        disabled={savingCue || !!busyMessage}
+                        title="让这句字幕延后 0.3 秒出现"
+                        className="rounded-lg border border-white/10 bg-white/5 py-1 text-[11px] font-medium text-slate-200 hover:bg-white/10 disabled:opacity-40 cursor-pointer"
+                      >
+                        延后 0.3s
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 pt-0.5">
+                      <label className="flex items-center justify-between gap-1.5 text-[11px] text-slate-400">
+                        <span>开始(s)</span>
+                        <input
+                          key={`s-${selectedLineIndex}-${selectedCueIndex}-${activeCue.start}`}
+                          type="number"
+                          step="0.05"
+                          defaultValue={Number(activeCue.start.toFixed(2))}
+                          onBlur={(e) => {
+                            const v = parseFloat(e.target.value);
+                            if (Number.isFinite(v) && Math.abs(v - activeCue.start) >= 0.01) {
+                              handleAdjustCueTiming({ start: v });
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                          }}
+                          className="w-20 rounded-lg border border-white/10 bg-[#0e1015] px-2 py-1 text-right font-mono text-[11px] text-white outline-none focus:border-amber-400"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between gap-1.5 text-[11px] text-slate-400">
+                        <span>结束(s)</span>
+                        <input
+                          key={`e-${selectedLineIndex}-${selectedCueIndex}-${activeCue.end}`}
+                          type="number"
+                          step="0.05"
+                          defaultValue={Number(activeCue.end.toFixed(2))}
+                          onBlur={(e) => {
+                            const v = parseFloat(e.target.value);
+                            if (Number.isFinite(v) && Math.abs(v - activeCue.end) >= 0.01) {
+                              handleAdjustCueTiming({ end: v });
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                          }}
+                          className="w-20 rounded-lg border border-white/10 bg-[#0e1015] px-2 py-1 text-right font-mono text-[11px] text-white outline-none focus:border-amber-400"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-white/10">
                   <button

@@ -85,6 +85,7 @@ export const EditorPage: React.FC<Props> = ({
   const [busyMessage, setBusyMessage] = useState("");
   const [ttsJob, setTtsJob] = useState<TtsJob | null>(null);
   const [renderJob, setRenderJob] = useState<RenderJob | null>(null);
+  const [exportDir, setExportDir] = useState<string>(settings?.videoExportOutputDir || "");
   const [errorBanner, setErrorBanner] = useState("");
 
   const playerRef = useRef<PlayerRef | null>(null);
@@ -560,6 +561,24 @@ export const EditorPage: React.FC<Props> = ({
     setPlaybackSpeed(project.playbackSpeed ?? 1);
   }, [project.id]);
 
+  useEffect(() => {
+    if (settings?.videoExportOutputDir !== undefined) {
+      setExportDir(settings.videoExportOutputDir || "");
+    }
+  }, [settings?.videoExportOutputDir]);
+
+  const handlePickExportDir = async () => {
+    try {
+      const { folderPath } = await api.pickLocalFolder();
+      if (folderPath) {
+        setExportDir(folderPath);
+        api.saveSettings({ videoExportOutputDir: folderPath }).catch(() => {});
+      }
+    } catch (e: any) {
+      setErrorBanner(e.message || String(e));
+    }
+  };
+
   const handleChangePlaybackSpeed = useCallback(
     (nextSpeed: number) => {
       const clamped = Math.max(0.5, Math.min(2.5, Number(nextSpeed.toFixed(2))));
@@ -578,7 +597,7 @@ export const EditorPage: React.FC<Props> = ({
         await handleReSynthAll(script || undefined);
         return;
       }
-      const job = await api.startRender(project.id, lang, playbackSpeed);
+      const job = await api.startRender(project.id, lang, playbackSpeed, exportDir || undefined);
       setRenderJob(job);
     } catch (e: any) {
       setErrorBanner(e.message);
@@ -692,6 +711,22 @@ export const EditorPage: React.FC<Props> = ({
           >
             <Settings className="w-3.5 h-3.5" />
             设置
+          </button>
+          <button
+            onClick={handlePickExportDir}
+            title={
+              exportDir
+                ? `当前 MP4 导出位置：${exportDir}（点击更换）`
+                : project.sourcePath
+                ? `默认导出到原项目 out/ 目录（点击自选导出位置）`
+                : "点击选择 MP4 导出文件夹（避免占 C 盘）"
+            }
+            className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-200 hover:bg-white/10 max-w-[160px]"
+          >
+            <FolderOpen className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+            <span className="truncate">
+              {exportDir ? exportDir.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || exportDir : "导出位置"}
+            </span>
           </button>
           <button
             onClick={handleStartExport}

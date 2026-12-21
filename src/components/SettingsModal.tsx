@@ -936,6 +936,39 @@ export const SettingsModal: React.FC<Props> = ({ open, onClose, onSaved }) => {
                 </div>
               </div>
 
+              <div className="rounded-xl border border-white/10 bg-[#11141c] p-4 space-y-2">
+                <label className="block text-sm font-medium text-slate-200">视频成片 MP4 默认导出位置</label>
+                <p className="text-[11px] text-slate-400">
+                  留空则优先导出到原项目文件夹的 <code className="text-amber-300">out/</code> 目录（不再默认占 C 盘），也可指定任意磁盘目录。
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={settings.videoExportOutputDir || ""}
+                    onChange={(e) => setSettings({ ...settings, videoExportOutputDir: e.target.value })}
+                    placeholder="例如 E:\Videos（留空导出到原项目 out/ 目录）"
+                    className="flex-1 rounded-xl border border-white/10 bg-[#0d1017] px-3 py-2 text-xs text-white outline-none focus:border-amber-400"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const { folderPath } = await api.pickLocalFolder();
+                        if (folderPath) {
+                          setSettings({ ...settings, videoExportOutputDir: folderPath });
+                        }
+                      } catch {
+                        // ignore
+                      }
+                    }}
+                    className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-slate-200 hover:bg-white/10 transition cursor-pointer shrink-0"
+                  >
+                    <FolderOpen className="w-3.5 h-3.5 text-emerald-300" />
+                    选择目录
+                  </button>
+                </div>
+              </div>
+
               <div>
                 <label className="block text-sm font-medium text-slate-200 mb-1.5">Gemini API Key</label>
                 <div className="relative">

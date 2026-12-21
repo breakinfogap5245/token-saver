@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { getProjectsDir, getProjectSummary, touchProjectUpdated } from "./projects";
+import { loadSettings } from "./settings";
 import { ensureBuiltinSfx, getBuiltinSfxDir, loadAudioLayers } from "./sfx-manager";
 
 export interface RenderJob {
@@ -24,19 +25,121 @@ export interface RenderJob {
 const jobs = new Map<string, RenderJob>();
 
 function findFfmpegBin(rootDir: string): string {
-  const direct = path.join(rootDir, "node_modules", "@remotion", "compositor-win32-x64-msvc", "ffmpeg.exe");
-  if (fs.existsSync(direct)) return direct;
-  const remotionDir = path.join(rootDir, "node_modules", "@remotion");
-  if (fs.existsSync(remotionDir)) {
-    for (const entry of fs.readdirSync(remotionDir, { withFileTypes: true })) {
-      if (!entry.isDirectory() || !entry.name.startsWith("compositor-")) continue;
-      for (const binName of ["ffmpeg.exe", "ffmpeg"]) {
-        const candidate = path.join(remotionDir, entry.name, binName);
-        if (fs.existsSync(candidate)) return candidate;
+  const searchRoots = [
+    process.env.TS_UNPACKED_ROOT,
+    process.env.TS_APP_ROOT,
+    rootDir,
+  ].filter(Boolean) as string[];
+
+  for (const base of searchRoots) {
+    const direct = path.join(base, "node_modules", "@remotion", "compositor-win32-x64-msvc", "ffmpeg.exe");
+    if (fs.existsSync(direct)) return direct;
+    const remotionDir = path.join(base, "node_modules", "@remotion");
+    if (fs.existsSync(remotionDir)) {
+      for (const entry of fs.readdirSync(remotionDir, { withFileTypes: true })) {
+        if (!entry.isDirectory() || !entry.name.startsWith("compositor-")) continue;
+        for (const binName of ["ffmpeg.exe", "ffmpeg"]) {
+          const candidate = path.join(remotionDir, entry.name, binName);
+          if (fs.existsSync(candidate)) return candidate;
+        }
       }
     }
   }
   return "ffmpeg";
+}
+
+const DEFAULT_REMOTION_TSCONFIG = `{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": false,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src"]
+}
+`;
+
+function ensureTsConfig(dir: string): void {
+  const tsConfigPath = path.join(dir, "tsconfig.json");
+  if (!fs.existsSync(tsConfigPath)) {
+    try {
+      fs.writeFileSync(tsConfigPath, DEFAULT_REMOTION_TSCONFIG, "utf-8");
+    } catch {
+      // ignore
+    }
+  }
+}
+
+function resolveRemotionRenderLauncher(
+  rootDir: string,
+  projectDir: string,
+  sourcePath: string | undefined,
+  renderArgs: string[]
+): { cmd: string; args: string[]; cwd: string; env: NodeJS.ProcessEnv; shell: boolean } {
+  const binName = process.platform === "win32" ? "remotion.cmd" : "remotion";
+  const binCandidates = [
+    sourcePath ? { bin: path.join(sourcePath, "node_modules", ".bin", binName), cwd: sourcePath } : null,
+    { bin: path.join(projectDir, "node_modules", ".bin", binName), cwd: projectDir },
+    { bin: path.join(rootDir, "node_modules", ".bin", binName), cwd: rootDir },
+  ].filter(Boolean) as Array<{ bin: string; cwd: string }>;
+
+  for (const c of binCandidates) {
+    if (fs.existsSync(c.bin)) {
+      return {
+        cmd: c.bin,
+        args: renderArgs,
+        cwd: c.cwd,
+        env: { ...process.env },
+        shell: process.platform === "win32",
+      };
+    }
+  }
+
+  // Packaged Electron fallback: run bundled @remotion/cli directly using Electron's embedded Node runtime
+  const appRoots = [process.env.TS_UNPACKED_ROOT, process.env.TS_APP_ROOT].filter(Boolean) as string[];
+  // Find unpacked @remotion/compositor-* directory so remotion.exe/ffmpeg don't get spawned from inside app.asar!
+  let binariesDir: string | null = null;
+  if (process.env.TS_UNPACKED_ROOT) {
+    const remotionDir = path.join(process.env.TS_UNPACKED_ROOT, "node_modules", "@remotion");
+    if (fs.existsSync(remotionDir)) {
+      for (const entry of fs.readdirSync(remotionDir, { withFileTypes: true })) {
+        if (entry.isDirectory() && entry.name.startsWith("compositor-")) {
+          binariesDir = path.join(remotionDir, entry.name);
+          break;
+        }
+      }
+    }
+  }
+  const extraFlags = binariesDir ? [`--binaries-directory=${binariesDir}`] : [];
+  for (const ar of appRoots) {
+    const cliJs = path.join(ar, "node_modules", "@remotion", "cli", "remotion-cli.js");
+    if (fs.existsSync(cliJs)) {
+      const nodeModulesDirs = appRoots.map((r) => path.join(r, "node_modules")).join(path.delimiter);
+      return {
+        cmd: process.execPath,
+        args: [cliJs, ...renderArgs, ...extraFlags],
+        cwd: projectDir,
+        env: {
+          ...process.env,
+          ELECTRON_RUN_AS_NODE: "1",
+          NODE_PATH: process.env.NODE_PATH ? `${nodeModulesDirs}${path.delimiter}${process.env.NODE_PATH}` : nodeModulesDirs,
+        },
+        shell: false,
+      };
+    }
+  }
+
+  return {
+    cmd: "npx",
+    args: ["--yes", "@remotion/cli", ...renderArgs],
+    cwd: sourcePath && fs.existsSync(sourcePath) ? sourcePath : rootDir,
+    env: { ...process.env },
+    shell: process.platform === "win32",
+  };
 }
 
 function buildAtempoChain(speed: number): string {
@@ -87,7 +190,13 @@ function detectCompositionId(projectDir: string, episode: string, lang: string):
   return `${cap}-${lang}`;
 }
 
-export function startRenderJob(rootDir: string, projectId: string, lang: string, playbackSpeed?: number): RenderJob {
+export function startRenderJob(
+  rootDir: string,
+  projectId: string,
+  lang: string,
+  playbackSpeed?: number,
+  outDirOverride?: string
+): RenderJob {
   const summary = getProjectSummary(rootDir, projectId);
   if (!summary) throw new Error("项目不存在");
 
@@ -100,8 +209,16 @@ export function startRenderJob(rootDir: string, projectId: string, lang: string,
   const projectDir = path.join(getProjectsDir(rootDir), projectId);
   let entryPoint = path.join(projectDir, "src", "index.ts");
   const publicDir = path.join(projectDir, "public");
-  const outDir = path.join(projectDir, "out");
-  fs.mkdirSync(outDir, { recursive: true });
+  const settings = loadSettings(rootDir);
+  const configuredOutDir = (outDirOverride || settings.videoExportOutputDir || "").trim();
+  const outDir = configuredOutDir
+    ? path.resolve(configuredOutDir)
+    : summary.sourcePath && fs.existsSync(summary.sourcePath)
+    ? path.join(summary.sourcePath, "out")
+    : path.join(projectDir, "out");
+  if (!fs.existsSync(outDir)) {
+    fs.mkdirSync(outDir, { recursive: true });
+  }
 
   const compId = detectCompositionId(projectDir, summary.episode, lang);
   const outFile = path.join(outDir, `${compId}.mp4`);
@@ -353,17 +470,16 @@ registerRoot(StudioRoot);
   };
   jobs.set(jobId, job);
 
-  const remotionBin = path.join(rootDir, "node_modules", ".bin", "remotion.cmd");
-  const cmd = fs.existsSync(remotionBin) ? remotionBin : "npx";
-  const args = fs.existsSync(remotionBin)
-    ? ["render", entryPoint, compId, renderTargetFile, `--public-dir=${publicDir}`]
-    : ["remotion", "render", entryPoint, compId, renderTargetFile, `--public-dir=${publicDir}`];
+  const renderArgs = ["render", entryPoint, compId, renderTargetFile, `--public-dir=${publicDir}`];
+  const launcher = resolveRemotionRenderLauncher(rootDir, projectDir, summary.sourcePath, renderArgs);
+  ensureTsConfig(launcher.cwd);
+  ensureTsConfig(projectDir);
 
-  const child = spawn(cmd, args, {
-    cwd: rootDir,
-    shell: process.platform === "win32",
+  const child = spawn(launcher.cmd, launcher.args, {
+    cwd: launcher.cwd,
+    shell: launcher.shell,
     windowsHide: true,
-    env: { ...process.env },
+    env: launcher.env,
   });
 
   const maxRenderPct = needsSpeedPass ? 86 : 98;

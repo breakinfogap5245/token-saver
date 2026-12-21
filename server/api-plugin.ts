@@ -796,31 +796,60 @@ export function studioApiPlugin(rootDir: string): Plugin {
               return sendJson(res, 200, { manifest, script, project: getProjectSummary(rootDir, projectId) });
             }
 
-            // PUT /api/projects/:id/manifest-cue (instant single-cue subtitle text edit without re-TTS)
+            // PUT /api/projects/:id/manifest-cue (instant single-cue subtitle text & timing edit without re-TTS)
             if (sub === "manifest-cue" && method === "PUT") {
               const body = await readJsonBody(req);
               const lang = body.lang || summary.langs[0] || "zh";
               const lineIndex = Number(body.lineIndex);
               const cueIndex = Number(body.cueIndex);
-              const newText = String(body.text ?? "").trim();
+              const hasText = body.text !== undefined;
+              const newText = hasText ? String(body.text ?? "").trim() : undefined;
               const manifestPath = path.join(projectDir, "public", summary.episode, lang, "manifest.json");
               const scriptPath = path.join(projectDir, "episodes", summary.episode, `script.${lang}.json`);
               if (!fs.existsSync(manifestPath)) return sendJson(res, 404, { error: "尚未生成字幕时间轴" });
               const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
               const mLine = manifest.lines?.[lineIndex];
               if (!mLine || !mLine.cues?.[cueIndex]) return sendJson(res, 404, { error: "未找到对应的单句字幕" });
-              const oldCueText = mLine.cues[cueIndex].text;
-              mLine.cues[cueIndex].text = newText;
-              if (oldCueText && typeof mLine.text === "string" && mLine.text.includes(oldCueText)) {
-                mLine.text = mLine.text.replace(oldCueText, newText);
+
+              const cue = mLine.cues[cueIndex];
+              const oldCueText = cue.text;
+              if (hasText && newText !== undefined) {
+                cue.text = newText;
+                if (oldCueText && typeof mLine.text === "string" && mLine.text.includes(oldCueText)) {
+                  mLine.text = mLine.text.replace(oldCueText, newText);
+                }
               }
+
+              // Optional timing adjustment (start / end in seconds relative to line start)
+              const lineDur = Math.max(0.2, Number(mLine.duration) || 10);
+              if (typeof body.start === "number" && Number.isFinite(body.start)) {
+                const prevCue = cueIndex > 0 ? mLine.cues[cueIndex - 1] : null;
+                const minStart = prevCue ? Number(prevCue.start) + 0.05 : 0;
+                const maxStart = Math.max(minStart, Number(cue.end) - 0.05);
+                const nextStart = Number(Math.max(minStart, Math.min(maxStart, body.start)).toFixed(3));
+                cue.start = nextStart;
+                if (prevCue) {
+                  prevCue.end = nextStart;
+                }
+              }
+              if (typeof body.end === "number" && Number.isFinite(body.end)) {
+                const nextCue = cueIndex < mLine.cues.length - 1 ? mLine.cues[cueIndex + 1] : null;
+                const minEnd = Number(cue.start) + 0.05;
+                const maxEnd = nextCue ? Math.max(minEnd, Number(nextCue.end) - 0.05) : lineDur;
+                const nextEnd = Number(Math.max(minEnd, Math.min(maxEnd, body.end)).toFixed(3));
+                cue.end = nextEnd;
+                if (nextCue) {
+                  nextCue.start = nextEnd;
+                }
+              }
+
               fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 1), "utf-8");
 
               let updatedScript = null;
               if (fs.existsSync(scriptPath)) {
                 updatedScript = JSON.parse(fs.readFileSync(scriptPath, "utf-8"));
                 const sLine = updatedScript.lines?.[lineIndex];
-                if (sLine && oldCueText && typeof sLine.text === "string" && sLine.text.includes(oldCueText)) {
+                if (hasText && newText !== undefined && sLine && oldCueText && typeof sLine.text === "string" && sLine.text.includes(oldCueText)) {
                   sLine.text = sLine.text.replace(oldCueText, newText);
                   fs.writeFileSync(scriptPath, JSON.stringify(updatedScript, null, 2), "utf-8");
                 }
@@ -935,7 +964,8 @@ export function studioApiPlugin(rootDir: string): Plugin {
               const body = await readJsonBody(req);
               const lang = body.lang || summary.langs[0] || "zh";
               const speed = typeof body.speed === "number" ? body.speed : summary.playbackSpeed ?? 1;
-              const job = startRenderJob(rootDir, projectId, lang, speed);
+              const outDir = typeof body.outDir === "string" ? body.outDir.trim() : undefined;
+              const job = startRenderJob(rootDir, projectId, lang, speed, outDir);
               return sendJson(res, 200, job);
             }
           }

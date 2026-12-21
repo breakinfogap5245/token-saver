@@ -34,6 +34,8 @@ async function startBackend() {
   }
   const serverModulePath = path.join(appRoot, "dist-electron", "server.mjs");
   process.env.TS_APP_VERSION = app.getVersion();
+  process.env.TS_APP_ROOT = appRoot;
+  process.env.TS_UNPACKED_ROOT = appRoot.replace(/app\.asar$/, "app.asar.unpacked");
   // Point esbuild to the unpacked native binary inside app.asar.unpacked so syntax checks work in packaged builds
   if (isPackaged && !process.env.ESBUILD_BINARY_PATH) {
     const unpackedRoot = appRoot.replace(/app\.asar$/, "app.asar.unpacked");
