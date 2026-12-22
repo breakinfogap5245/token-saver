@@ -10,6 +10,9 @@
     <a href="https://www.breakinfogap.com" target="_blank">
       <img src="https://img.shields.io/badge/Website-www.breakinfogap.com-E86A4A?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website" />
     </a>
+    <a href="https://breakinfogap.com/toolbox/ai-web" target="_blank">
+      <img src="https://img.shields.io/badge/12%20Web%20Templates-%E6%9F%A5%E7%9C%8B%E6%A8%A1%E6%9D%BF%E6%A0%B7%E5%BC%8F-7C3AED?style=for-the-badge&logo=sparkles&logoColor=white" alt="12 Web Templates" />
+    </a>
     <a href="https://github.com/breakinfogap5245/token-saver/releases/latest">
       <img src="https://img.shields.io/github/v/release/breakinfogap5245/token-saver?style=for-the-badge&color=F5A623&label=Download" alt="Download Latest Release" />
     </a>
@@ -24,7 +27,9 @@
   <p>
     <a href="#-中文说明">中文说明</a> ·
     <a href="#-english">English</a> ·
+    <a href="https://breakinfogap.com/toolbox/ai-web" target="_blank">🎨 查看 12 套模板样式 / Live Templates</a> ·
     <a href="https://github.com/breakinfogap5245/token-saver/releases/latest">下载安装包 / Download</a> ·
+    <a href="https://www.modelscope.cn/datasets/BIG5245/token-saver" target="_blank">国内高速下载（魔搭）</a> ·
     <a href="https://www.breakinfogap.com">作者网站 / Author Website</a>
   </p>
 </div>
@@ -49,6 +54,10 @@
 - **Gemini 多模态改元素 + CLI / MCP 扩展**：选中页面元素可附带最多 4 张参考图调用 Gemini 局部重做；内置 **Higgsfield / 即梦 CLI** 一键安装与授权检测，并支持粘贴标准 **MCP JSON** 接入任意外部生图工具。
 - **AI 网页规范提示词 & 一键导出 ZIP**：内置给 Claude Code / ChatGPT 用的省 Token 提示词模板；精修完成后一键导出可直接部署的静态 `.zip`。
 
+> 🎨 **在线查看 12 套 AI 网页模板样式（开箱即用）**  
+> 想先看看用 AI + Token Saver 能做出什么效果？点击在线预览 12 套精选交互网页样式：  
+> 👉 [点击查看 12 套网页模板样式 · breakinfogap.com/toolbox/ai-web](https://breakinfogap.com/toolbox/ai-web)
+
 #### 🎬 AI 视频工作台（Remotion Video Studio）
 让 AI（Claude Code / ChatGPT / Gemini）帮你写好 Remotion 代码视频，拖进 **Token Saver** 就能像用剪映一样做可视化精修与成片导出，**不再为改一句台词、挪一个元素或调一下配音反复消耗 Token**：
 - **拖入即剪（支持文件夹 / `.zip`）**：直接选择本地 Remotion 项目文件夹或拖入压缩包，自动复制安全副本到工作台作品库，不破坏原始目录；支持内置 **AI 代码视频格式规范提示词**，一键发给 AI 生成即拖即用的标准项目。
@@ -63,9 +72,9 @@
 
 ### 快速下载安装（推荐）
 
-前往 [Releases 页面](https://github.com/breakinfogap5245/token-saver/releases/latest) 直接下载对应系统的安装包：
+前往 [GitHub Releases 页面](https://github.com/breakinfogap5245/token-saver/releases/latest) 或 [魔搭国内高速镜像（免翻墙）](https://www.modelscope.cn/datasets/BIG5245/token-saver/files) 直接下载对应系统的安装包：
 - **Windows**：`Token Saver Setup x.x.x.exe`
-- **macOS**：`Token Saver-x.x.x.dmg`
+- **macOS**：`Token Saver-x.x.x-arm64.dmg`
 
 > **💡 首次安装安全提示（重要）**  
 > 本项目为个人免费开源软件，暂未购买昂贵的商业代码签名证书（OV/Apple Developer 证书），所有源码完全公开透明。首次安装时系统可能会弹出常规拦截提示，按以下步骤放行即可：
@@ -112,6 +121,10 @@ When generating interactive websites or Remotion code-driven videos with **Claud
 - **16:9 Canvas-Only MP4 Recording & Smooth Auto-Scroll**: Dedicated `16:9` viewport, hidden scrollbar, loop mode (`?rec=1`), 60fps smooth auto-scroll, and one-click **Record Full Page to MP4** — crops out all app chrome automatically.
 - **Gemini Multimodal Element Editor + CLI & MCP Connectors**: Select any element and attach up to 4 reference images for targeted Gemini edits; built-in CLI connector setup (Higgsfield / Jimeng) and standard **MCP JSON** import.
 - **Built-in AI Prompt Specs & 1-Click ZIP Export**: Copy-ready prompt templates that instruct AI agents to skip browser self-checks and save tokens; export a clean, deployable `.zip` in one click.
+
+> 🎨 **Browse 12 Live AI Web Templates & Styles**  
+> Curious what you can build with AI + Token Saver? Preview 12 ready-to-use interactive web templates online:  
+> 👉 [View 12 Web Templates · breakinfogap.com/toolbox/ai-web](https://breakinfogap.com/toolbox/ai-web)
 
 #### 🎬 AI Video Studio (Remotion)
 Let AI (Claude Code / ChatGPT / Gemini) generate Remotion code-driven videos, then drop them into **Token Saver** for visual fine-tuning and MP4 rendering — **zero wasted tokens for tweaking a subtitle, moving an element, or regenerating voiceovers**:
